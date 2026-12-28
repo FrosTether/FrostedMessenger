@@ -22,6 +22,8 @@ The following steps should help you (re)build Silence from the command line.
     * SDK Platform
     * Android Support Repository
     * Google Repository
+Frosted Messenger uses JDK 11 and Android SDK 27 (`platforms;android-27`, `build-tools;27.0.0`).
+
 4. Create a local.properties file at the root of your source checkout and add an sdk.dir entry to it.
 
         sdk.dir=\<path to your sdk installation\>

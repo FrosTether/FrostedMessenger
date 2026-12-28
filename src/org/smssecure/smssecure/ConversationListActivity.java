@@ -54,7 +54,8 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
   private final DynamicTheme    dynamicTheme    = new DynamicTheme   ();
   private final DynamicLanguage dynamicLanguage = new DynamicLanguage();
 
-  private ConversationListFragment fragment;
+  ConversationListFragment fragment;
+  ConversationListFragment fragment() { return fragment; }
   private ContentObserver observer;
   private MasterSecret masterSecret;
   private FrostHome home;

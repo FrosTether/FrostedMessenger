@@ -5,7 +5,7 @@ buildscript {
         }
         // Required for the Gradle plugin
         google()
-        jcenter()
+        mavenCentral()
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:3.3.2'
@@ -21,7 +21,7 @@ repositories {
         url "https://repo1.maven.org/maven2/"
     }
     google()
-    jcenter()
+    mavenCentral()
     mavenLocal()
 }
 
@@ -120,9 +120,9 @@ android {
 
     defaultConfig {
         // Frosted SMS: own app id so it installs beside Silence.
-        applicationId "tech.finux.frosted.sms"
-        versionCode 221
-        versionName "0.15.16-frosted9"
+        applicationId "tech.finux.frosted.messenger"
+        versionCode 300
+        versionName "1.0.0-messenger"
 
         minSdkVersion 19
         targetSdkVersion 26
@@ -218,4 +218,14 @@ if (propFile.canRead()){
 
 tasks.withType(JavaCompile){
     options.warnings = false
+}
+
+tasks.withType(Test) {
+    if (JavaVersion.current().isJava9Compatible()) {
+        jvmArgs '--add-opens=java.base/java.lang=ALL-UNNAMED',
+                '--add-opens=java.base/java.lang.reflect=ALL-UNNAMED',
+                '--add-opens=java.base/java.util=ALL-UNNAMED',
+                '--add-opens=java.base/java.text=ALL-UNNAMED',
+                '--add-opens=java.desktop/java.awt.font=ALL-UNNAMED'
+    }
 }

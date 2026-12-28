@@ -86,9 +86,17 @@ public final class OpusExchange {
     }
   }
   private static void send(Context c,MasterSecret master,Recipients to,int sub,long thread,byte[] bytes)throws Exception{
-    byte[] file=codec(c).wrap(bytes);
+    byte[] file;
+    String type;
+    try {
+      file=WavHandshake.wrapPacket(bytes);
+      type="audio/wav";
+    } catch (Exception wavFailed) {
+      file=codec(c).wrap(bytes);
+      type="audio/ogg";
+    }
     Attachment item=new UriAttachment(SingleUseBlobProvider.getInstance().createUri(file),
-        "audio/ogg",AttachmentDatabase.TRANSFER_PROGRESS_DONE,file.length);
+        type,AttachmentDatabase.TRANSFER_PROGRESS_DONE,file.length);
     OutgoingMediaMessage m=new OutgoingMediaMessage(to,"",Collections.singletonList(item),
         System.currentTimeMillis(),sub,ThreadDatabase.DistributionTypes.CONVERSATION);
     require(MessageSender.send(c,master,m,-1,true)==thread);
@@ -131,7 +139,11 @@ public final class OpusExchange {
           code(in.prior).equals(p.getString("pending"+id,"")));
     }
     inline.input=in.blob;
-    KeyExchangeMessage response=builder.process(in.msg);
+    KeyExchangeMessage response;
+    try{response=builder.process(in.msg);}
+    catch(org.whispersystems.libsignal.StaleKeyExchangeException stale){throw new IOException(stale);}
+    catch(org.whispersystems.libsignal.InvalidKeyException bad){throw new IOException(bad);}
+    catch(org.whispersystems.libsignal.UntrustedIdentityException untrusted){throw new IOException(untrusted);}
     require(SilencePqStore.isQuantumResistant(c,sub,number));
     require(p.edit().putLong("seen"+code(in.digest),in.created).remove("pending"+id).remove("until"+id).commit());
     if(in.msg.isInitiate()){
@@ -145,9 +157,24 @@ public final class OpusExchange {
     return prefs(c).getLong("until"+thread+"_"+sub,0)>System.currentTimeMillis();
   }
   public static void receive(Context c,long thread,int sub,byte[] audio){
-    if(audio==null||audio.length<39000||audio.length>61000||audio[0]!='O')return;
+    if(audio==null)return;
     try{
-      byte[] raw=codec(c).unwrap(audio);
+      byte[] raw;
+      if(WavHandshake.looksLikeWav(audio)){
+        WavHandshake.Packet wav=WavHandshake.unwrap(audio);
+        raw=wav.raw;
+        if(wav.pointer){
+          AudioCipher.Record hosted=AudioKeyDirectory.fetchRecord(wav.url);
+          raw=hosted.payload;
+          if(hosted.kind==AudioCipher.KIND_POINTER){
+            WavHandshake.Packet nested=WavHandshake.unwrap(hosted.wav);
+            raw=nested.raw;
+          }
+        }
+      }else{
+        if(audio.length<39000||audio.length>61000||audio[0]!='O')return;
+        raw=codec(c).unwrap(audio);
+      }
       Packet packet=new Packet(raw);
       SharedPreferences p=prefs(c);
       if(p.contains("seen"+code(packet.digest)))return;

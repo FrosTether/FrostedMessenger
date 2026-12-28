@@ -1,6 +1,8 @@
 import converse from './converse/converse.min.js';
 const status = document.getElementById('status');
-const gateway = new URLSearchParams(location.search).get('gateway');
+const params = new URLSearchParams(location.search);
+const gateway = params.get('gateway');
+const rooms = params.get('rooms') === '1';
 const client = window.converse || converse;
 if (gateway) {
   client.plugins.add('frozen-gateway', {
@@ -20,9 +22,15 @@ try {
     i18n:'en', omemo_default:true, allow_registration:true, discover_connection_methods:true,
     show_connection_url_input:true, show_client_info:false, allow_url_history_change:false,
     allow_non_roster_messaging:true, persistent_store:'IndexedDB', play_sounds:false,
-    auto_reconnect:true, loglevel:'warn', whitelisted_plugins:gateway ? ['frozen-gateway'] : []
+    auto_reconnect:true, loglevel:'warn', muc_show_logs:true, allow_muc:true,
+    whitelisted_plugins:gateway ? ['frozen-gateway'] : []
   });
   status.hidden=true;
+  if (rooms) {
+    status.hidden=false;
+    status.textContent = 'Signed in? Open Chat rooms from the Converse menu to browse and join MUC rooms.';
+    setTimeout(()=>{ status.hidden=true; }, 6000);
+  }
 } catch {
   status.textContent = 'Unable to start XMPP. Check your Android System WebView version.';
 }
