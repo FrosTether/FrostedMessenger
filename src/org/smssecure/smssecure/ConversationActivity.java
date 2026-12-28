@@ -56,6 +56,7 @@ import android.view.View.OnKeyListener;
 import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -175,6 +176,7 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
   private   InputAwareLayout      container;
   private   View                  composePanel;
   private   View                  composeBubble;
+  private   TextView              frostTransportBanner;
 
   private   AttachmentTypeSelectorAdapter attachmentAdapter;
   private   AttachmentManager             attachmentManager;
@@ -265,6 +267,7 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
       titleView.setQuantumResistant(org.smssecure.smssecure.crypto.storage.SilencePqStore
           .isQuantumResistant(this, recipients.getPrimaryRecipient().getNumber()));
     }
+    refreshFrostTransportUi();
     setActionBarColor(recipients.getColor());
     setBlockedUserState(recipients);
     calculateCharactersRemaining();
@@ -907,6 +910,7 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
 
     calculateCharactersRemaining();
     supportInvalidateOptionsMenu();
+    refreshFrostTransportUi();
   }
 
   private void updateRecipientPreferences() {
@@ -949,6 +953,12 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
     composePanel    = ViewUtil.findById(this, R.id.bottom_panel);
     composeBubble   = ViewUtil.findById(this, R.id.compose_bubble);
     container       = ViewUtil.findById(this, R.id.layout_container);
+    frostTransportBanner = ViewUtil.findById(this, R.id.frost_transport_banner);
+    if (frostTransportBanner != null) {
+      frostTransportBanner.setOnClickListener(new OnClickListener() {
+        @Override public void onClick(View v) { toggleFrostTransport(); }
+      });
+    }
 
     if (SilencePreferences.isEmojiDrawerDisabled(this))
       emojiToggle.setVisibility(View.GONE);
@@ -1317,7 +1327,107 @@ public class ConversationActivity extends PassphraseRequiredActionBarActivity
     attachmentManager.cleanup();
   }
 
+  private void refreshFrostTransportUi() {
+    if (recipients == null || recipients.getPrimaryRecipient() == null) return;
+    String recipient = recipients.getPrimaryRecipient().getNumber();
+    org.smssecure.smssecure.frostme.FrostMeAccount account =
+        org.smssecure.smssecure.frostme.FrostMeStore.load(this);
+    boolean media = attachmentManager != null && attachmentManager.isAttachmentPresent();
+    org.smssecure.smssecure.frostme.FrostMeAccount.Mode mode =
+        org.smssecure.smssecure.frostme.FrostMeTransport.select(account, recipient);
+    if (media && mode == org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA) {
+      mode = org.smssecure.smssecure.frostme.FrostMeAccount.Mode.SMS;
+    }
+    String note = org.smssecure.smssecure.frostme.FrostMeTransport.statusNote(mode, media);
+    if (titleView != null) titleView.setTransportNote(note);
+    if (frostTransportBanner != null) {
+      frostTransportBanner.setVisibility(View.VISIBLE);
+      String hint = org.smssecure.smssecure.frostme.FrostMeTransport.composeHint(mode, media);
+      if (account.toggleVisible()) hint += "  ·  tap to switch Data or SMS";
+      else hint += "  ·  link .frost.me and phone number in Account & transport";
+      frostTransportBanner.setText(hint);
+    }
+    if (composeText != null && mode == org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA) {
+      composeText.setHint(org.smssecure.smssecure.frostme.FrostMeTransport.composeHint(mode, false));
+    }
+  }
+
+  private void toggleFrostTransport() {
+    org.smssecure.smssecure.frostme.FrostMeAccount account =
+        org.smssecure.smssecure.frostme.FrostMeStore.load(this);
+    if (!account.toggleVisible()) {
+      startActivity(new Intent(this, FrostMeAccountActivity.class));
+      return;
+    }
+    org.smssecure.smssecure.frostme.FrostMeAccount.Mode next =
+        account.effectiveMode() == org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA
+            ? org.smssecure.smssecure.frostme.FrostMeAccount.Mode.SMS
+            : org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA;
+    org.smssecure.smssecure.frostme.FrostMeStore.setMode(this, next);
+    initializeSecurity();
+    refreshFrostTransportUi();
+    Toast.makeText(this, next == org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA
+        ? "Using Data · frost.me" : "Using SMS", Toast.LENGTH_SHORT).show();
+  }
+
+  private boolean sendViaFrostMeData() {
+    if (recipients == null || !recipients.isSingleRecipient() || recipients.isGroupRecipient()) return false;
+    if (attachmentManager != null && attachmentManager.isAttachmentPresent()) return false;
+    String recipient = recipients.getPrimaryRecipient().getNumber();
+    org.smssecure.smssecure.frostme.FrostMeAccount account =
+        org.smssecure.smssecure.frostme.FrostMeStore.load(this);
+    if (!org.smssecure.smssecure.frostme.FrostMeTransport.usesData(account, recipient)) return false;
+
+    String body;
+    try {
+      body = getMessage();
+    } catch (InvalidMessageException e) {
+      Toast.makeText(this, R.string.ConversationActivity_message_is_empty_exclamation, Toast.LENGTH_SHORT).show();
+      return true;
+    }
+
+    String jid = org.smssecure.smssecure.frostme.FrostMeTransport.destinationJid(account, recipient);
+    if (jid == null) {
+      promptFrostPeerThenSend(recipient, body);
+      return true;
+    }
+    openFrostDataChat(recipient, jid, body);
+    return true;
+  }
+
+  private void promptFrostPeerThenSend(final String recipient, final String body) {
+    final EditText field = new EditText(this);
+    field.setSingleLine(true);
+    field.setHint("contact@frost.me");
+    new AlertDialog.Builder(this)
+        .setTitle("Data · frost.me")
+        .setMessage("Link this phone number to a .frost.me XMPP address so Data can deliver the message.")
+        .setView(field)
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton("Send via Data", (d, w) -> {
+          String jid = org.smssecure.smssecure.frostme.FrostMeIdentity.normalize(field.getText().toString());
+          if (jid == null) {
+            Toast.makeText(this, "Enter a .frost.me XMPP address.", Toast.LENGTH_LONG).show();
+            return;
+          }
+          org.smssecure.smssecure.frostme.FrostMeStore.linkPeer(this, recipient, jid);
+          openFrostDataChat(recipient, jid, body);
+        }).show();
+  }
+
+  private void openFrostDataChat(String recipient, String jid, String body) {
+    org.smssecure.smssecure.frostme.FrostMeStore.rememberDataSend(this, recipient, body);
+    composeText.setText("");
+    Intent intent = new Intent(this, FrostXmppActivity.class);
+    intent.putExtra(FrostXmppActivity.EXTRA_TO, jid);
+    intent.putExtra(FrostXmppActivity.EXTRA_BODY, body);
+    startActivity(intent);
+    Toast.makeText(this, "Sending via Data · frost.me", Toast.LENGTH_SHORT).show();
+  }
+
   private void sendMessage() {
+    if (sendViaFrostMeData()) return;
+
     TransportOption transportOption = sendButton.getSelectedTransport();
 
     if (transportOption == null || transportOption.getType() == Type.DISABLED) return;

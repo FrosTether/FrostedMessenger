@@ -66,6 +66,7 @@ public class ApplicationPreferencesActivity extends PassphraseRequiredActionBarA
 {
   private static final String TAG = ApplicationPreferencesActivity.class.getSimpleName();
 
+  private static final String PREFERENCE_CATEGORY_FROST_ACCOUNT  = "preference_category_frost_account";
   private static final String PREFERENCE_CATEGORY_SMS_MMS        = "preference_category_sms_mms";
   private static final String PREFERENCE_CATEGORY_NOTIFICATIONS  = "preference_category_notifications";
   private static final String PREFERENCE_CATEGORY_APP_PROTECTION = "preference_category_app_protection";
@@ -145,6 +146,14 @@ public class ApplicationPreferencesActivity extends PassphraseRequiredActionBarA
       super.onCreate(icicle);
 
       MasterSecret masterSecret = getArguments().getParcelable("master_secret");
+      this.findPreference(PREFERENCE_CATEGORY_FROST_ACCOUNT)
+        .setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+          @Override
+          public boolean onPreferenceClick(Preference preference) {
+            startActivity(new Intent(getActivity(), FrostMeAccountActivity.class));
+            return true;
+          }
+        });
       this.findPreference(PREFERENCE_CATEGORY_SMS_MMS)
         .setOnPreferenceClickListener(new CategoryClickListener(masterSecret, PREFERENCE_CATEGORY_SMS_MMS));
       this.findPreference(PREFERENCE_CATEGORY_NOTIFICATIONS)
@@ -189,6 +198,13 @@ public class ApplicationPreferencesActivity extends PassphraseRequiredActionBarA
     }
 
     private void setCategorySummaries() {
+      org.smssecure.smssecure.frostme.FrostMeAccount frostAccount =
+          org.smssecure.smssecure.frostme.FrostMeStore.load(getActivity());
+      String frostSummary = frostAccount.toggleVisible()
+          ? (frostAccount.effectiveMode() == org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA
+              ? "Data · frost.me" : "SMS")
+          : "Register a .frost.me identity and phone number";
+      this.findPreference(PREFERENCE_CATEGORY_FROST_ACCOUNT).setSummary(frostSummary);
       this.findPreference(PREFERENCE_CATEGORY_SMS_MMS)
           .setSummary(SmsMmsPreferenceFragment.getSummary(getActivity()));
       this.findPreference(PREFERENCE_CATEGORY_NOTIFICATIONS)

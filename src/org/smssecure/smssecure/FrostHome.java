@@ -30,6 +30,7 @@ final class FrostHome {
   private final LinearLayout root, top, phoneChrome, online, tabs;
   private final FrameLayout phone;
   private final EditText search;
+  private final TextView transportChip;
   private WebView web;
   private byte[] pending;
   private int selected;
@@ -64,6 +65,12 @@ final class FrostHome {
     phoneChrome=column();
     phone=new FrameLayout(a); phone.setId(R.id.frozen_phone);
     phoneChrome.addView(phone, new LinearLayout.LayoutParams(-1,0,1));
+    transportChip=label("Transport");
+    transportChip.setGravity(Gravity.CENTER);
+    transportChip.setOnClickListener(v->a.startActivity(new Intent(a, FrostMeAccountActivity.class)));
+    LinearLayout.LayoutParams transportLp=new LinearLayout.LayoutParams(-1, dp(44));
+    transportLp.setMargins(dp(16), dp(4), dp(16), dp(0));
+    phoneChrome.addView(transportChip, transportLp);
     TextView rooms=actionChip("Chat rooms");
     rooms.setOnClickListener(v->a.startActivity(new Intent(a, ChatRoomsActivity.class)));
     LinearLayout.LayoutParams roomsLp=new LinearLayout.LayoutParams(-1, dp(44));
@@ -89,7 +96,25 @@ final class FrostHome {
     body.addView(online, new FrameLayout.LayoutParams(-1,-1));
     root.addView(body, new LinearLayout.LayoutParams(-1,0,1));
     root.addView(tabs, new LinearLayout.LayoutParams(-1, dp(64)));
-    a.setContentView(root); select(0);
+    a.setContentView(root); select(0); refreshTransportChip();
+  }
+
+  void refreshTransportChip(){
+    if(closed||transportChip==null)return;
+    org.smssecure.smssecure.frostme.FrostMeAccount account=org.smssecure.smssecure.frostme.FrostMeStore.load(a);
+    String note=org.smssecure.smssecure.frostme.FrostMeTransport.statusNote(account.effectiveMode(), false);
+    if(account.toggleVisible()){
+      transportChip.setText(note+"  ·  tap to switch Data or SMS");
+      transportChip.setTextColor(account.effectiveMode()==org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA?0xff15130c:GOLD);
+      transportChip.setBackground(round(account.effectiveMode()==org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA?GOLD2:CARD,
+          account.effectiveMode()==org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA?GOLD2:LINE, 22));
+    }else{
+      transportChip.setText(account.hasIdentity()||account.hasPhone()
+          ?"Link .frost.me and phone number to choose Data or SMS"
+          :"Register .frost.me identity and phone number");
+      transportChip.setTextColor(GOLD);
+      transportChip.setBackground(round(CARD, LINE, 22));
+    }
   }
 
   ConversationListFragment unused(){return null;}
@@ -136,6 +161,7 @@ final class FrostHome {
       t.setTextColor(on?Color.BLACK:0xffeee6d3);
     }
     a.invalidateOptionsMenu();
+    refreshTransportChip();
     if(index==0)return;
     ScrollView scroll=new ScrollView(a); LinearLayout box=column();
     box.setPadding(dp(16), dp(8), dp(16), dp(16));
@@ -159,7 +185,21 @@ final class FrostHome {
       });
       action(box,"Open gateway contact",v->prompt(false));
     }else{
-      box.addView(label("XMPP providers\n\nSign in with your provider’s address. Chat rooms use XMPP multi-user chat after you connect."));
+      org.smssecure.smssecure.frostme.FrostMeAccount account=org.smssecure.smssecure.frostme.FrostMeStore.load(a);
+      String frost=account.hasIdentity()?org.smssecure.smssecure.frostme.FrostMeIdentity.display(account.identity()):"not registered";
+      String phone=account.hasPhone()?account.phone():"not registered";
+      box.addView(label("XMPP providers\n\nA .frost.me identity is an XMPP address. Sign in with your provider’s address. Chat rooms use XMPP multi-user chat after you connect.\n\n.frost.me: "+frost+"\nPhone: "+phone+"\nTransport: "+org.smssecure.smssecure.frostme.FrostMeTransport.statusNote(account.effectiveMode(), false)));
+      action(box,"Account, phone link, and Data vs SMS",v->a.startActivity(new Intent(a, FrostMeAccountActivity.class)));
+      if(account.toggleVisible()){
+        action(box, account.effectiveMode()==org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA
+            ?"Switch to SMS":"Switch to Data · frost.me", v->{
+          org.smssecure.smssecure.frostme.FrostMeStore.setMode(a,
+              account.effectiveMode()==org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA
+                  ?org.smssecure.smssecure.frostme.FrostMeAccount.Mode.SMS
+                  :org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA);
+          select(selected);
+        });
+      }
       action(box,"Open XMPP chat",v->chat(null, false));
       action(box,"Browse XMPP chat rooms",v->chat(null, true));
       action(box,"Find by username",v->prompt(false));
@@ -345,8 +385,13 @@ final class FrostHome {
     online.addView(web,new LinearLayout.LayoutParams(-1,0,1));
     String url="https://"+HOST+"/index.html";
     String q="";
+    org.smssecure.smssecure.frostme.FrostMeAccount account=org.smssecure.smssecure.frostme.FrostMeStore.load(a);
     if(gateway!=null) q="?gateway="+Uri.encode(gateway);
     else if(rooms) q="?rooms=1";
+    if(account.hasIdentity()){
+      q+=(q.isEmpty()?"?":"&")+"jid="+Uri.encode(account.identity());
+      if(account.effectiveMode()==org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA) q+="&mode=data";
+    }
     web.loadUrl(url+q);
   }
 }

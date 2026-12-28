@@ -125,7 +125,18 @@ public class ConversationListItem extends RelativeLayout
     this.recipients.addListener(this);
     this.fromView.setText(recipients, read);
 
-    this.subjectView.setText(thread.getDisplayBody());
+    String recipient = recipients.getPrimaryRecipient() == null ? null : recipients.getPrimaryRecipient().getNumber();
+    org.smssecure.smssecure.frostme.FrostMeAccount frostAccount =
+        org.smssecure.smssecure.frostme.FrostMeStore.load(getContext());
+    String transport = org.smssecure.smssecure.frostme.FrostMeTransport.threadNote(frostAccount, recipient, false);
+    String dataNote = org.smssecure.smssecure.frostme.FrostMeStore.lastDataNote(getContext(), recipient);
+    CharSequence body = thread.getDisplayBody();
+    if (frostAccount.toggleVisible() || org.smssecure.smssecure.frostme.FrostMeIdentity.isFrostMe(recipient)) {
+      this.subjectView.setText(transport + " · " + (dataNote != null && frostAccount.effectiveMode()
+          == org.smssecure.smssecure.frostme.FrostMeAccount.Mode.DATA ? dataNote : body));
+    } else {
+      this.subjectView.setText(body);
+    }
     this.subjectView.setTypeface(read ? LIGHT_TYPEFACE : BOLD_TYPEFACE);
 
     if (thread.getDate() > 0) {

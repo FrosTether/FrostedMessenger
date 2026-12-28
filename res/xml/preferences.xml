@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <Preference android:key="preference_category_frost_account"
+                android:title="Account &amp; transport"
+                android:summary="Link a .frost.me XMPP identity with your phone number and choose Data or SMS"/>
+
     <Preference android:key="preference_category_sms_mms"
                 android:title="@string/preferences__sms_mms"
                 android:icon="?pref_ic_sms_mms"/>

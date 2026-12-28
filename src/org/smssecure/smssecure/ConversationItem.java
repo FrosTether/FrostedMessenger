@@ -368,7 +368,24 @@ public class ConversationItem extends LinearLayout
 
     secureImage.setVisibility(messageRecord.isSecure() ? View.VISIBLE : View.GONE);
 
-    dateText.setText(DateUtils.getExtendedRelativeTimeSpanString(getContext(), locale, messageRecord.getTimestamp()));
+    String from = messageRecord.getIndividualRecipient() == null ? null
+        : messageRecord.getIndividualRecipient().getNumber();
+    if (from == null && messageRecord.getRecipients() != null
+        && messageRecord.getRecipients().getPrimaryRecipient() != null) {
+      from = messageRecord.getRecipients().getPrimaryRecipient().getNumber();
+    }
+    String transport = org.smssecure.smssecure.frostme.FrostMeTransport.incomingNote(from, messageRecord.isMms());
+    if (!org.smssecure.smssecure.frostme.FrostMeIdentity.isFrostMe(from)) {
+      org.smssecure.smssecure.frostme.FrostMeAccount account =
+          org.smssecure.smssecure.frostme.FrostMeStore.load(getContext());
+      if (messageRecord.isOutgoing()) {
+        transport = org.smssecure.smssecure.frostme.FrostMeTransport.threadNote(account, from, messageRecord.isMms());
+      } else if (account.toggleVisible()) {
+        transport = messageRecord.isMms() ? "MMS" : "SMS";
+      }
+    }
+    dateText.setText(DateUtils.getExtendedRelativeTimeSpanString(getContext(), locale, messageRecord.getTimestamp())
+        + " · " + transport);
 
     if (messageRecord.isFailed()) {
       setFailedStatusIcons();
