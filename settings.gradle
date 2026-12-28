@@ -1,0 +1,3 @@
+// Silence's own copies of these libraries (git submodules on git.silence.dev) are gone,
+// so Frosted SMS uses the published versions from Maven Central / jcenter instead (see build.gradle).
+rootProject.name = 'Frosted-SMS'
