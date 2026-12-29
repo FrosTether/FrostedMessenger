@@ -6,6 +6,8 @@ One Android install with three messaging tabs:
 - **Meta** — Messenger, optional XMPP gateway, Facebook Purple bridge status
 - **XMPP** — Converse.js online chat and rooms
 
+A `.frost.me` name is an XMPP identity. After you register that identity and a phone number, Account & transport lets you switch **Data** (`.frost.me` XMPP over internet) or **SMS** (encrypted SMS/MMS). Threads and the composer show which transport is active.
+
 The visual theme is the Frosted charcoal and gold palette (`#ffcc1a` / `#ffce2d`).
 
 ## Start here

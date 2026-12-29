@@ -103,6 +103,22 @@
 
     </activity>
 
+    <activity android:name=".FrostMeAccountActivity"
+              android:label="Account &amp; transport"
+              android:parentActivityName=".ConversationListActivity">
+        <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".ConversationListActivity" />
+    </activity>
+
+    <activity android:name=".FrostXmppActivity"
+              android:label="Data · frost.me"
+              android:parentActivityName=".ConversationListActivity">
+        <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".ConversationListActivity" />
+    </activity>
+
     <activity android:name=".ChatRoomsActivity"
               android:label="Chat rooms"
               android:parentActivityName=".ConversationListActivity">

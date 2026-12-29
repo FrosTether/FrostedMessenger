@@ -6,6 +6,7 @@ Frost.me.wav is a private messaging key, generated locally with a fresh random s
 2. Back up the existing SMS identity first. In the identity menu choose Link Frost.me WAV and confirm only if you intend to replace that identity. Prior sessions may require verification again.
 3. While signed into XMPP in Frosted Chat, open the fOTR menu and link the same WAV locally. Compare the full FR code across apps. This associates a display identity with the local account. Verify OMEMO devices separately. No server-side account proof, inbox synchronization or phone directory is implied.
 4. Phone is the original Silence SMS interface. Online tabs require a WAV matching the active first SIM identity on each new home activity, including after restart. This is a local UI gate. It does not encrypt WebView storage. Meta provides an external Messenger link or a configured gateway contact. A gateway may see plaintext. XMPP requires a modern WebView and uses full user@domain addresses.
+5. Register a `.frost.me` XMPP identity (`user@frost.me`, `*.frost.me`, or `name.frost.me`) and a phone number in Settings → Account & transport. When both are linked, a Data vs SMS toggle appears there, on the Phone tab, and in a conversation. Data routes 1:1 text over `.frost.me` XMPP. SMS keeps encrypted SMS/MMS. The active transport is labeled on threads, message times, and the composer.
 
 ## Wire format
 

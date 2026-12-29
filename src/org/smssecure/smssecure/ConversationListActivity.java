@@ -88,6 +88,7 @@ public class ConversationListActivity extends PassphraseRequiredActionBarActivit
     super.onResume();
     dynamicTheme.onResume(this);
     dynamicLanguage.onResume(this);
+    if (home != null) home.refreshTransportChip();
     maybePromptFotrSoundKey();
   }
 

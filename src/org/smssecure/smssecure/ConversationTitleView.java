@@ -53,6 +53,14 @@ public class ConversationTitleView extends LinearLayout {
     }
   }
 
+  /** Shows whether this thread is using .frost.me Data (XMPP) or SMS/MMS. */
+  public void setTransportNote(String note) {
+    if (note == null || note.length() == 0) return;
+    CharSequence current = subtitle.getText();
+    subtitle.setText(TextUtils.isEmpty(current) ? note : current + " · " + note);
+    subtitle.setVisibility(View.VISIBLE);
+  }
+
   /** Frosted SMS: marks a chat whose secure session used the post-quantum key exchange. */
   public void setQuantumResistant(boolean quantumResistant) {
     if (!quantumResistant) return;
